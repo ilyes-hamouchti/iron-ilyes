@@ -1,5 +1,5 @@
 // Service worker : app utilisable hors-ligne (cache des fichiers + three.js + polices)
-const V = "iron-ilyes-v1";
+const V = "iron-ilyes-v2";
 const CORE = ["./", "index.html", "css/app.css", "js/app.js", "js/data.js", "js/avatar.js", "js/three-hero.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 

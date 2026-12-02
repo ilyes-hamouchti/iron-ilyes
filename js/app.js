@@ -111,6 +111,16 @@ function suggestion(ex) {
   return { w: top.w, r: Math.min(ex.r[1], minR + 1), txt: `Même charge, <b>+1 rep</b> : vise <b>${fmt(top.w, 1)} kg × ${Math.min(ex.r[1], minR + 1)}</b> sur toutes les séries` };
 }
 
+// ---------------- Animation du perso selon l'exo ----------------
+function animFor(ex) {
+  if (ex.m === "bras") return ex.sub === "triceps" ? "ext" : "curl";
+  if (ex.m === "epaules") return /elev|reverse|face/.test(ex.id) ? "raise" : "press";
+  if (ex.m === "pecs") return /fly|pecdeck/.test(ex.id) ? "raise" : "press";
+  if (ex.m === "dos") return "pull";
+  if (ex.m === "jambes") return ex.sub === "mollets" ? "calf" : "squat";
+  return "calf";
+}
+
 // ---------------- XP / niveau ----------------
 const levelOf = (xp) => Math.floor(Math.sqrt(xp / 120)) + 1;
 const levelStart = (l) => 120 * (l - 1) ** 2;
@@ -121,6 +131,7 @@ function addXP(n, x, y) {
   if (x != null) floatText(`+${n} XP`, x, y);
   updateLevelChip();
   if (levelOf(S.xp) > before) {
+    setTimeout(() => checkBadges(2600), 0);
     setTimeout(() => { notify("🆙", "Niveau " + levelOf(S.xp) + " !", "Ton perso prend du muscle. Continue comme ça.", "pr"); confetti(); avatars.forEach((a) => { a.setMass(avatarMass()); a.react("flex", 2500); }); }, 600);
   }
 }
@@ -128,6 +139,54 @@ function floatText(t, x, y) {
   const el = document.createElement("div"); el.className = "xp-float"; el.textContent = t;
   el.style.left = x - 30 + "px"; el.style.top = y - 20 + "px"; document.body.appendChild(el);
   setTimeout(() => el.remove(), 1200);
+}
+
+// ---------------- Badges ----------------
+const totalPRs = () => S.logs.reduce((a, l) => a + (l.prs?.length || 0), 0);
+const BADGES = [
+  { id: "first", icon: "🥇", name: "Premier pas", desc: "Termine ta 1re séance", ok: () => S.logs.length >= 1 },
+  { id: "s5", icon: "🔥", name: "Lancé", desc: "5 séances", ok: () => S.logs.length >= 5 },
+  { id: "s10", icon: "💪", name: "Régulier", desc: "10 séances", ok: () => S.logs.length >= 10 },
+  { id: "s25", icon: "🦾", name: "Machine", desc: "25 séances", ok: () => S.logs.length >= 25 },
+  { id: "s50", icon: "👑", name: "Roi du Park", desc: "50 séances", ok: () => S.logs.length >= 50 },
+  { id: "pr1", icon: "🏆", name: "Record !", desc: "Bats ton 1er record", ok: () => totalPRs() >= 1 },
+  { id: "pr10", icon: "💎", name: "Collectionneur", desc: "10 records battus", ok: () => totalPRs() >= 10 },
+  { id: "ton", icon: "🏗️", name: "Une tonne", desc: "1 000 kg en une séance", ok: () => S.logs.some((l) => l.volume >= 1000) },
+  { id: "ton5", icon: "🚛", name: "Camion", desc: "5 000 kg en une séance", ok: () => S.logs.some((l) => l.volume >= 5000) },
+  { id: "week", icon: "📅", name: "Semaine parfaite", desc: "Toutes tes séances de la semaine", ok: () => streakWeeks() >= 1 },
+  { id: "week4", icon: "⚡", name: "Inarrêtable", desc: "4 semaines parfaites d'affilée", ok: () => streakWeeks() >= 4 },
+  { id: "steps", icon: "👟", name: "Marcheur", desc: "10 000 pas en un jour", ok: () => Object.values(S.steps).some((v) => v >= 10000) },
+  { id: "water", icon: "💧", name: "Hydraté", desc: "Objectif d'eau atteint", ok: () => Object.keys(S.settings.bonus).some((k) => k.startsWith("water")) },
+  { id: "prot", icon: "🍗", name: "Protéiné", desc: "Objectif protéines atteint", ok: () => Object.keys(S.settings.bonus).some((k) => k.startsWith("prot")) },
+  { id: "explorer", icon: "🧭", name: "Explorateur", desc: "5 machines repérées à la salle", ok: () => Object.values(S.machines).filter((m) => m.found).length >= 5 },
+  { id: "early", icon: "🌅", name: "Lève-tôt", desc: "Séance finie avant 9h", ok: () => S.logs.some((l) => new Date(l.date).getHours() < 9) },
+  { id: "night", icon: "🌙", name: "Oiseau de nuit", desc: "Séance finie après 21h30", ok: () => S.logs.some((l) => { const d = new Date(l.date); return d.getHours() * 60 + d.getMinutes() >= 1290; }) },
+  { id: "lvl5", icon: "⭐", name: "Niveau 5", desc: "Atteins le niveau 5", ok: () => levelOf(S.xp) >= 5 },
+  { id: "lvl10", icon: "🌟", name: "Niveau 10", desc: "Atteins le niveau 10", ok: () => levelOf(S.xp) >= 10 },
+  { id: "gain", icon: "📈", name: "Ça pousse", desc: "+2 kg depuis le début", ok: () => S.weights.length > 1 && S.weights.at(-1).w - S.weights[0].w >= 2 },
+];
+let badgeQueue = [], badgeShowing = false;
+function checkBadges(delay = 700) {
+  S.badges = S.badges || {};
+  const fresh = BADGES.filter((b) => !S.badges[b.id] && b.ok());
+  if (!fresh.length) return;
+  fresh.forEach((b) => (S.badges[b.id] = dkey())); save();
+  badgeQueue.push(...fresh);
+  setTimeout(showNextBadge, delay);
+}
+function showNextBadge() {
+  if (badgeShowing || !badgeQueue.length) return;
+  badgeShowing = true;
+  const b = badgeQueue.shift();
+  const el = document.createElement("div"); el.className = "badge-pop";
+  el.innerHTML = `<div class="badge-rays"></div><div class="badge-card"><p class="eyebrow">Badge débloqué</p>
+    <div class="coin"><div class="coin-face">${b.icon}</div><div class="coin-face back">${b.icon}</div></div>
+    <h3>${b.name}</h3><p>${b.desc}</p><button class="btn primary">Trop bien 🔥</button></div>`;
+  document.body.appendChild(el);
+  confetti(120); fanfare();
+  systemNotify("🏅 Badge débloqué : " + b.name, b.desc);
+  const close = () => { el.classList.add("out"); setTimeout(() => { el.remove(); badgeShowing = false; showNextBadge(); }, 380); };
+  el.addEventListener("click", close);
 }
 
 // ---------------- Sons ----------------
@@ -247,6 +306,37 @@ function lineChart(pts, { unit = "kg", target } = {}) {
   ${pts.map((p, i) => `<circle class="dot" cx="${X(i)}" cy="${Y(p.v)}" r="3"/>`).join("")}${lbl}</svg>`;
 }
 
+// ---------------- Silhouette musculaire ----------------
+function heat(n) {
+  if (!n) return "rgba(255,255,255,.07)";
+  const k = clamp(n / 20, 0, 1);
+  const c1 = [255, 214, 10], c2 = [255, 77, 30];
+  const c = c1.map((v, i) => Math.round(v + (c2[i] - v) * k));
+  return `rgba(${c.join(",")},${(0.35 + 0.65 * Math.min(1, n / 10)).toFixed(2)})`;
+}
+function bodySVG(side, vol) {
+  const f = (k) => `fill="${heat(vol[k] || 0)}" class="mu ${vol[k] >= 10 ? "hot" : ""}"`;
+  const base = `<ellipse cx="60" cy="20" rx="13" ry="15" fill="rgba(255,255,255,.12)"/><rect x="54" y="33" width="12" height="9" rx="3" fill="rgba(255,255,255,.1)"/>
+    <path d="M38 44 Q60 38 82 44 L84 120 Q60 130 36 120 Z" fill="rgba(255,255,255,.05)"/>
+    <path d="M27 50 L20 104 L15 150 L22 152 L31 106 L37 60 Z M93 50 L100 104 L105 150 L98 152 L89 106 L83 60 Z" fill="rgba(255,255,255,.06)"/>
+    <path d="M38 124 L58 128 L56 200 L52 246 L42 246 L40 200 Z M82 124 L62 128 L64 200 L68 246 L78 246 L80 200 Z" fill="rgba(255,255,255,.05)"/>`;
+  if (side === "front") return `<svg viewBox="0 0 120 256">${base}
+    <ellipse cx="33" cy="52" rx="9" ry="10" ${f("epaules")}/><ellipse cx="87" cy="52" rx="9" ry="10" ${f("epaules")}/>
+    <path d="M41 48 Q51 44 59 48 L59 68 Q49 74 40 66 Z" ${f("pecs")}/><path d="M79 48 Q69 44 61 48 L61 68 Q71 74 80 66 Z" ${f("pecs")}/>
+    <ellipse cx="27" cy="78" rx="6" ry="14" ${f("biceps")}/><ellipse cx="93" cy="78" rx="6" ry="14" ${f("biceps")}/>
+    <rect x="49" y="74" width="22" height="44" rx="6" ${f("abdos")}/><path d="M60 76 V116 M50 88 H70 M50 100 H70" stroke="#07070a" stroke-width="1.2"/>
+    <path d="M41 130 Q49 126 57 132 L55 182 Q47 186 42 178 Z" ${f("quads")}/><path d="M79 130 Q71 126 63 132 L65 182 Q73 186 78 178 Z" ${f("quads")}/>
+    <ellipse cx="46" cy="214" rx="4" ry="16" ${f("mollets")}/><ellipse cx="74" cy="214" rx="4" ry="16" ${f("mollets")}/></svg>`;
+  return `<svg viewBox="0 0 120 256">${base}
+    <path d="M48 40 L60 36 L72 40 L66 52 L54 52 Z" ${f("dos")}/>
+    <ellipse cx="33" cy="52" rx="9" ry="10" ${f("epaules")}/><ellipse cx="87" cy="52" rx="9" ry="10" ${f("epaules")}/>
+    <path d="M41 54 L59 56 L59 100 Q48 96 42 82 Z" ${f("dos")}/><path d="M79 54 L61 56 L61 100 Q72 96 78 82 Z" ${f("dos")}/>
+    <ellipse cx="27" cy="80" rx="6" ry="14" ${f("triceps")}/><ellipse cx="93" cy="80" rx="6" ry="14" ${f("triceps")}/>
+    <path d="M40 112 Q50 104 59 112 L59 132 Q48 138 40 128 Z" ${f("ischios")}/><path d="M80 112 Q70 104 61 112 L61 132 Q72 138 80 128 Z" ${f("ischios")}/>
+    <path d="M42 138 L56 138 L54 184 L45 184 Z" ${f("ischios")}/><path d="M78 138 L64 138 L66 184 L75 184 Z" ${f("ischios")}/>
+    <ellipse cx="47" cy="210" rx="6" ry="17" ${f("mollets")}/><ellipse cx="73" cy="210" rx="6" ry="17" ${f("mollets")}/></svg>`;
+}
+
 // ---------------- Planning ----------------
 function estDuration(day) { return Math.round(day.items.reduce((a, it) => a + it.sets * (it.ex.rest + 45), 0) / 60 + 8); }
 function todaySession() {
@@ -334,7 +424,9 @@ function renderHome() {
       const b = $("#avatar-bubble"); b.textContent = PHRASES[(Math.random() * PHRASES.length) | 0];
       b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
     });
-    mountHero3D($("#hero-canvas")).then((h) => (hero3d = h));
+    const css3d = buildCss3D($(".hero-fallback"));
+    hero3d = css3d;
+    mountHero3D($("#hero-canvas"), { onReady: () => { $(".hero3d").classList.add("has-webgl"); css3d.stop(); } }).then((h) => { if (h) hero3d = h; else $(".hero3d").classList.add("no3d"); });
   }
   homeAvatar.setMass(avatarMass());
   updateLevelChip();
@@ -399,6 +491,39 @@ function renderHome() {
   $("#streak-card").innerHTML = `<div class="flame">🔥</div><div style="flex:1"><b style="font-size:17px">${streakWeeks()} semaine(s) de suite</b>
     <div class="muted small">${S.logs.length} séances au total · objectif ${planned}/sem.</div><div class="week-dots">${dots}</div></div>`;
 }
+// Haltère 3D en CSS (transforms 3D) : affiché pendant le chargement de WebGL ou s'il échoue
+function buildCss3D(host) {
+  host.innerHTML = "";
+  const scene = document.createElement("div"); scene.className = "cdb";
+  const rot = document.createElement("div"); rot.className = "cdb-rot"; scene.appendChild(rot);
+  for (let i = 0; i < 8; i++) { const b = document.createElement("i"); b.className = "cdb-bar"; b.style.transform = `translate(-50%,-50%) rotateX(${i * 22.5}deg)`; rot.appendChild(b); }
+  const plates = [{ r: 86, w: 18, c: "#ffd60a" }, { r: 70, w: 14, c: "#1d1d24" }, { r: 54, w: 12, c: "#ffd60a" }];
+  [-1, 1].forEach((side) => {
+    let x = side * 58;
+    plates.forEach((p) => {
+      for (let l = 0; l <= p.w; l += 2) {
+        const d = document.createElement("i"); d.className = "cdb-disc";
+        const edge = l === 0 || l >= p.w - 1;
+        d.style.cssText = `width:${p.r * 2}px;height:${p.r * 2}px;background:${edge ? p.c : `color-mix(in srgb, ${p.c} 70%, #000)`};transform:translate(-50%,-50%) translateX(${x + side * l}px) rotateY(90deg)`;
+        if (edge) d.innerHTML = "<b></b>";
+        rot.appendChild(d);
+      }
+      x += side * (p.w + 4);
+    });
+  });
+  host.appendChild(scene);
+  let ry = 30, rx = -16, v = 0.45, drag = false, lx = 0, ly = 0, run = true, boost = 0;
+  host.addEventListener("pointerdown", (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
+  addEventListener("pointermove", (e) => { if (!drag) return; v = (e.clientX - lx) * 0.4; rx = clamp(rx - (e.clientY - ly) * 0.3, -60, 60); lx = e.clientX; ly = e.clientY; }, { passive: true });
+  addEventListener("pointerup", () => (drag = false));
+  (function loop(t) {
+    if (!run) return;
+    if (!drag) v += (0.45 + boost * 6 - v) * 0.03; boost *= 0.97;
+    ry += v; rot.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateY(${Math.sin((t || 0) / 600) * 6}px)`;
+    requestAnimationFrame(loop);
+  })();
+  return { pump() { boost = 1; v += 12; }, stop() { run = false; } };
+}
 function renderTrackers() {
   const nu = nutrition(), d = dkey();
   const set = (id, v, g) => { const el = $(id); $(".v", el).textContent = fmt(v); $(".g", el).textContent = fmt(g); $(".bar i", el).style.width = `${clamp(v / g, 0, 1) * 100}%`; };
@@ -408,12 +533,12 @@ function renderTrackers() {
 $$("#trk-water button").forEach((b) => b.addEventListener("click", (e) => {
   const d = dkey(), nu = nutrition(), before = S.water[d] || 0;
   S.water[d] = Math.max(0, before + +b.dataset.add); save(); renderTrackers(); beep(500 + S.water[d] / 10, 0.05, 0.08);
-  if (before < nu.water && S.water[d] >= nu.water) { notify("💧", "Hydratation OK !", `${fmt(nu.water)} ml atteints. +20 XP`); addXP(20, e.clientX, e.clientY); }
+  if (before < nu.water && S.water[d] >= nu.water && !S.settings.bonus["water" + d]) { S.settings.bonus["water" + d] = 1; notify("💧", "Hydratation OK !", `${fmt(nu.water)} ml atteints. +20 XP`); addXP(20, e.clientX, e.clientY); checkBadges(); }
 }));
 $$("#trk-prot button").forEach((b) => b.addEventListener("click", (e) => {
   const d = dkey(), nu = nutrition(), before = S.protein[d] || 0;
   S.protein[d] = Math.max(0, before + +b.dataset.add); save(); renderTrackers(); beep(400 + S.protein[d] * 2, 0.05, 0.08);
-  if (before < nu.protein && S.protein[d] >= nu.protein) { notify("🍗", "Protéines OK !", `${nu.protein} g atteints. Les muscles disent merci. +20 XP`); addXP(20, e.clientX, e.clientY); }
+  if (before < nu.protein && S.protein[d] >= nu.protein && !S.settings.bonus["prot" + d]) { S.settings.bonus["prot" + d] = 1; notify("🍗", "Protéines OK !", `${nu.protein} g atteints. Les muscles disent merci. +20 XP`); addXP(20, e.clientX, e.clientY); checkBadges(); }
 }));
 function nextTrainingDay() {
   const wd = new Date().getDay();
@@ -592,7 +717,7 @@ function renderWorkout() {
     ${A.cur < A.list.length - 1 ? `<button class="btn primary" id="next">Exo suivant →</button>` : `<button class="btn primary" id="finish">Terminer 🏁</button>`}</div>
   ${A.cur < A.list.length - 1 ? `<button class="btn block ghost" id="finish" style="margin-top:10px">Terminer la séance</button>` : ""}`;
   wkAvatar = createAvatar($("#wk-av"), { mass: avatarMass() }); avatars.add(wkAvatar);
-  wkAvatar.setPose(it.done.every((s) => s.ok) ? "flex" : "curl");
+  wkAvatar.setPose(it.done.every((s) => s.ok) ? "flex" : animFor(ex));
   $("#ex-stage").animate([{ opacity: 0, transform: "translateX(40px)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
 
   const tick = () => { const el = $("#wk-clock"); if (el) el.textContent = mmss((Date.now() - A.start) / 1000); };
@@ -701,7 +826,7 @@ function finishWorkout() {
     <button class="btn primary block" id="done-ok">Retour à l'accueil</button>`, (b) => {
     const av = createAvatar($("#done-av", b), { mass: avatarMass() }); av.setPose("celebrate");
     countUp($("#d-vol", b), volume, 1500);
-    $("#done-ok", b).onclick = () => { closeSheet(); av.destroy(); go("home"); };
+    $("#done-ok", b).onclick = () => { closeSheet(); av.destroy(); go("home"); checkBadges(400); };
   });
 }
 
@@ -735,7 +860,7 @@ function stopRest(silent) {
   clearInterval(restInt); S.rest = null; save(); $("#rest").classList.remove("on", "last"); lastBeepSec = -1;
   if (silent) return;
   if (restAdvance && S.active && S.active.cur < S.active.list.length - 1) { S.active.cur++; save(); renderWorkout(); }
-  else wkAvatar?.setPose("curl");
+  else if (S.active) wkAvatar?.setPose(animFor(EX[S.active.list[S.active.cur].ex]));
   restAdvance = false;
 }
 $("#rest-skip").onclick = () => stopRest();
@@ -782,7 +907,7 @@ function renderGym() {
     b.classList.toggle("on", st[a]);
     if (a === "fav") b.innerHTML = `${st.fav ? "❤️" : "🤍"} J'aime`;
     if (a === "missing") { b.closest(".mach").classList.toggle("missing", st.missing); notify("🔁", st.missing ? "Programme adapté" : "Machine réactivée", st.missing ? `${MA[id].name} remplacée par une alternative dans ton plan.` : `${MA[id].name} peut revenir dans ton plan.`); }
-    if (a === "found" && st.found) { addXP(5, e.clientX, e.clientY); }
+    if (a === "found" && st.found) { addXP(5, e.clientX, e.clientY); checkBadges(); }
   }));
 }
 
@@ -803,7 +928,16 @@ function renderStats() {
   // séries par muscle cette semaine
   const vol = {}; weekSessions().forEach((l) => l.sets.forEach((s) => { const k = muscleKey(EX[s.ex] || { m: "pecs" }); vol[k] = (vol[k] || 0) + 1; }));
 
+  S.badges = S.badges || {};
+  const nb = BADGES.filter((b) => S.badges[b.id]).length;
   root.innerHTML = `
+  <div class="card"><h3 class="ct">🫀 Carte musculaire <span class="tag" style="margin-left:auto">touche pour tourner</span></h3><p class="sub">Muscles travaillés cette semaine (séries). Plus c'est chaud, plus c'est bossé.</p>
+    <div class="mmap" id="mmap"><div class="mmap-inner"><div class="mmap-face">${bodySVG("front", vol)}<span>Face</span></div><div class="mmap-face back">${bodySVG("back", vol)}<span>Dos</span></div></div></div>
+    <div class="heat-legend"><span>0</span><i></i><span>10</span><i class="b"></i><span>20+ séries</span></div></div>
+
+  <div class="card"><h3 class="ct">🏅 Badges <span class="tag y" style="margin-left:auto">${nb} / ${BADGES.length}</span></h3>
+    <div class="badges">${BADGES.map((b, i) => `<button class="bdg ${S.badges[b.id] ? "on" : ""}" data-b="${b.id}" style="animation-delay:${i * 0.03}s"><span>${S.badges[b.id] ? b.icon : "🔒"}</span><small>${b.name}</small></button>`).join("")}</div></div>
+
   <div class="card"><h3 class="ct">🚶 Pas du jour</h3>
     <div class="steps-top">${ringSVG(st / goal, "#2ee6a6", Math.round((st / goal) * 100) + "%", "objectif", 104)}
       <div><div class="big-num" id="st-num">0</div><div class="muted small">objectif ${fmt(goal)} · ≈ ${fmt(st * 0.04)} kcal</div></div></div>
@@ -843,6 +977,9 @@ function renderStats() {
   </div>`;
   animateRings(root);
   countUp($("#st-num", root), st);
+  $("#mmap", root).onclick = () => { $("#mmap", root).classList.toggle("flip"); beep(520, 0.06, 0.06); };
+  $$(".bdg", root).forEach((el) => (el.onclick = () => { const b = BADGES.find((x) => x.id === el.dataset.b);
+    notify(S.badges[b.id] ? b.icon : "🔒", b.name, S.badges[b.id] ? `${b.desc} · débloqué le ${new Date(S.badges[b.id]).toLocaleDateString("fr-FR")}` : `À débloquer : ${b.desc}`); }));
   requestAnimationFrame(() => requestAnimationFrame(() => $$(".vol-bar i", root).forEach((i) => (i.style.width = i.dataset.w + "%"))));
 
   const setSteps = (v, src) => {
@@ -850,7 +987,7 @@ function renderStats() {
     const before = S.steps[d] || 0; S.steps[d] = v; save();
     if (before < goal && v >= goal && !S.settings.bonus["steps" + d]) { S.settings.bonus["steps" + d] = 1; addXP(30); confetti(80); notify("🚶", "Objectif de pas atteint !", `${fmt(v)} pas. +30 XP`); }
     else notify("👟", "Pas enregistrés", `${fmt(v)} pas aujourd'hui${src ? " (" + src + ")" : ""}`);
-    renderStats();
+    renderStats(); checkBadges();
   };
   $("#st-save").onclick = () => setSteps(+$("#st-in").value.replace(/\D/g, ""));
   $("#st-add").onclick = () => setSteps(st + 1000);
@@ -866,7 +1003,7 @@ function renderStats() {
     S.profile.weight = v; save();
     if (!S.settings.bonus["w" + d]) { S.settings.bonus["w" + d] = 1; addXP(10); }
     notify("⚖️", "Pesée enregistrée", `${fmt(v, 1)} kg · tes calories sont recalculées (${fmt(nutrition().kcal)} kcal).`);
-    renderStats();
+    renderStats(); checkBadges();
   };
 }
 async function togglePedometer() {

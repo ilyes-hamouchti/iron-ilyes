@@ -16,7 +16,8 @@ Web app installable sur iPhone (PWA), 100 % gratuite, sans App Store et sans ser
 - **Machines du Fitness Park Livry-Gargan** : équipements officiels du club + stations Technogym / Hammer Strength à valider sur place, favoris ❤️ (prioritaires dans le programme) et « pas là » 🚫 (remplacées automatiquement)
 - **Suivi** : pas (manuel, Raccourci iPhone ou mode marche avec l'accéléromètre), poids avec courbe, séries/muscle/semaine, records, historique
 - **Rappels** : notifications in-app, notifications système (app installée, iOS 16.4+), export Calendrier (.ics) pour séances, créatine, pesée et pas
-- **Avatar animé** qui prend du muscle avec ton niveau (XP), **haltère 3D WebGL** (three.js), confettis, sons
+- **Badges** à débloquer (20) avec animation de pièce 3D, **carte musculaire** recto/verso des muscles travaillés dans la semaine
+- **Avatar animé** qui mime chaque exercice (développé, tirage, squat, élévations, curls…) et qui prend du muscle avec ton niveau (XP), **haltère 3D WebGL** (three.js), confettis, sons
 
 ## Tech
 HTML / CSS / JS vanilla, aucun build. three.js chargé depuis un CDN (mis en cache par le service worker).

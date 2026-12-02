@@ -72,6 +72,11 @@ function armSVG(withWatch) {
 }
 
 const CURLS = hairCurls();
+const BEARD = (() => { const r = rng(7); let o = "";
+  for (let i = 0; i < 90; i++) { const a = Math.PI * (0.05 + r() * 0.9); const rad = 0.55 + r() * 0.45;
+    const x = 100 - Math.cos(a) * 21 * rad, y = 97 + Math.sin(a) * 22 * rad; const l = 2 + r() * 2.5, ang = (a - Math.PI / 2) * 0.6;
+    o += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.sin(ang) * l).toFixed(1)} ${(Math.cos(ang) * l).toFixed(1)}" stroke="${r() < .5 ? "#3a2619" : "#0e0805"}" stroke-width=".7" stroke-linecap="round" opacity=".8"/>`; }
+  return o; })();
 let AV_COUNT = 0;
 
 export function createAvatar(container, opts = {}) {
@@ -106,6 +111,7 @@ export function createAvatar(container, opts = {}) {
       <path d="M70 341 L92 341 M108 341 L130 341" stroke="#2a2a31" stroke-width="1.4"/>
       <path d="M74 345 Q82 339 90 346 M110 346 Q118 339 126 345" stroke="#4a4a55" stroke-width="1.3" fill="none"/>
     </g>
+    <g class="upperBody">
     <!-- buste -->
     <g class="torso">
       <g class="torsoShape">
@@ -131,10 +137,14 @@ export function createAvatar(container, opts = {}) {
       <ellipse cx="77" cy="80" rx="4.5" ry="7" fill="#c3835a"/>
       <ellipse cx="123" cy="80" rx="4.5" ry="7" fill="#c3835a"/>
       <path d="M78 62 C78 40 122 40 122 62 L122 84 C122 103 112 114 100 114 C88 114 78 103 78 84 Z" fill="url(#skinG)"/>
+      <ellipse cx="90" cy="84" rx="6" ry="3.5" fill="#e9a07d" opacity=".35"/><ellipse cx="110" cy="84" rx="6" ry="3.5" fill="#e9a07d" opacity=".35"/>
+      <path d="M85 79.5 Q89 81 93 79.5 M107 79.5 Q111 81 115 79.5" stroke="#a96a43" stroke-width=".8" fill="none" opacity=".6"/>
+      <path d="M96 52 Q100 50 104 52" stroke="#f3c7a4" stroke-width="3" fill="none" opacity=".25" stroke-linecap="round"/>
       <path d="M114 60 C120 70 121 84 118 96" stroke="#a96a43" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
       <!-- barbe -->
       <path d="M79 82 C79 101 88 119 100 121 C112 119 121 101 121 82 C119 90 115 95 111 96 C106 93 94 93 89 96 C85 95 81 90 79 82 Z" fill="#1d120c"/>
       <path d="M79 82 C80 92 83 100 87 106" stroke="#2b1b12" stroke-width="1.6" fill="none" opacity=".8"/>
+      <g>${BEARD}</g>
       <path d="M90 92 Q100 88 110 92 Q106 96 100 95 Q94 96 90 92 Z" fill="#1d120c"/>
       <path d="M93 99 Q100 97 107 99 Q100 103.5 93 99 Z" fill="#7d4433"/>
       <path d="M94 99.3 Q100 100.4 106 99.3" stroke="#4e261b" stroke-width=".7" fill="none"/>
@@ -154,6 +164,7 @@ export function createAvatar(container, opts = {}) {
       <path d="M76 64 C74 40 126 40 124 64 C120 58 116 56 112 58 C108 52 104 54 100 57 C96 53 91 53 88 58 C84 55 80 58 76 64 Z" fill="#1a0f09"/>
       <g class="hairFront">${CURLS.slice(40).join("")}</g>
     </g>
+    </g>
   </g>`).replace(/id="(\w+)"/g, `id="$1-${uid}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${uid})`);
   container.appendChild(svg);
 
@@ -163,7 +174,7 @@ export function createAvatar(container, opts = {}) {
     upL: q(".armL .upperShape"), upR: q(".armR .upperShape"),
     foreL: q(".armL .fore"), foreR: q(".armR .fore"),
     foreShapeL: q(".armL .foreShape"), foreShapeR: q(".armR .foreShape"),
-    head: q(".head"), lids: svg.querySelectorAll(".lids rect"), aura: q(".aura"), brows: q(".brows"), pupils: q(".pupils"),
+    head: q(".head"), legs: q(".legs"), upperBody: q(".upperBody"), lids: svg.querySelectorAll(".lids rect"), aura: q(".aura"), brows: q(".brows"), pupils: q(".pupils"),
   };
 
   const POSES = {
@@ -174,10 +185,16 @@ export function createAvatar(container, opts = {}) {
     wave:      { aL: 7,   fL: -8,  aR: 150, fR: 20,  head: 4 },
     rest:      { aL: 14,  fL: -40, aR: 14,  fR: -40, head: 3 },
     point:     { aL: 7,   fL: -8,  aR: 70,  fR: 10,  head: 3 },
+    press:     { aL: 100, fL: 85,  aR: 100, fR: 85,  head: -1 },
+    pull:      { aL: 165, fL: 0,   aR: 165, fR: 0,   head: -2 },
+    raise:     { aL: 8,   fL: -6,  aR: 8,   fR: -6,  head: 0 },
+    squat:     { aL: 25,  fL: -75, aR: 25,  fR: -75, head: 1 },
+    ext:       { aL: 168, fL: 0,   aR: 168, fR: 0,   head: 2 },
+    calf:      { aL: 10,  fL: -20, aR: 10,  fR: -20, head: 0 },
   };
   let mass = opts.mass || 1;
   let pose = "idle";
-  let cur = { ...POSES.idle };
+  let cur = { ...POSES.idle, sq: 0, up: 0 };
   let reactUntil = 0, basePose = "idle";
   let t0 = performance.now(), running = true, raf;
 
@@ -194,15 +211,26 @@ export function createAvatar(container, opts = {}) {
       const k = (Math.sin(t / 380) + 1) / 2;
       target.fL = -10 - 125 * k; target.fR = -10 - 125 * ((Math.sin(t / 380 + Math.PI) + 1) / 2);
     }
+    const k = (Math.sin(t / 480) + 1) / 2;
+    target.sq = 0; target.up = 0;
+    if (pose === "press") { target.aL = target.aR = 100 + 66 * k; target.fL = target.fR = 85 * (1 - k); }
+    if (pose === "pull") { target.aL = target.aR = 166 - 66 * k; target.fL = target.fR = 85 * k; }
+    if (pose === "raise") { target.aL = target.aR = 8 + 78 * k; }
+    if (pose === "ext") { target.fL = target.fR = 135 * (1 - k); }
+    if (pose === "squat") target.sq = k;
+    if (pose === "calf") target.up = k;
     if (pose === "wave") target.fR = 10 + 28 * Math.sin(t / 160);
     if (pose === "flex") { const p = Math.sin(t / 260) * 4; target.fL += p; target.fR += p; }
     // interpolation douce (ressort simple)
-    for (const k of Object.keys(target)) cur[k] += (target[k] - cur[k]) * 0.14;
+    for (const key of Object.keys(target)) cur[key] += (target[key] - cur[key]) * 0.14;
 
     const breathe = Math.sin(t / 900);
     const tw = 1 + (mass - 1) * 0.55;            // largeur du torse
     const bob = pose === "celebrate" ? -Math.abs(Math.sin(t / 220)) * 14 : breathe * 0.8;
-    parts.figure.setAttribute("transform", `translate(0 ${bob.toFixed(2)})`);
+    parts.figure.setAttribute("transform", `translate(0 ${(bob - cur.up * 7).toFixed(2)})`);
+    const sq = cur.sq * 0.2;
+    parts.legs.setAttribute("transform", `translate(100 357) scale(${(1 + sq * 0.35).toFixed(3)} ${(1 - sq).toFixed(3)}) translate(-100 -357)`);
+    parts.upperBody.setAttribute("transform", `translate(0 ${(147 * sq).toFixed(2)})`);
     parts.torsoShape.setAttribute("transform",
       `translate(100 216) scale(${(tw + breathe * 0.006).toFixed(4)} ${(1 + breathe * 0.012).toFixed(4)}) translate(-100 -216)`);
     const shift = 42 * (tw - 1);

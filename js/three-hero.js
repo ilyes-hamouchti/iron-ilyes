@@ -70,16 +70,16 @@ export async function mountHero3D(canvas, { onReady } = {}) {
     const end = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 32), steel);
     end.rotation.z = Math.PI / 2; end.position.x = x + side * 0.25; dumbbell.add(end);
   });
-  dumbbell.scale.setScalar(0.95);
-  scene.add(dumbbell);
+  dumbbell.scale.setScalar(0.52);
+  const rig = new THREE.Group(); rig.position.set(1.55, 0.15, 0); rig.add(dumbbell); scene.add(rig);
 
   // ---------- Anneau lumineux ----------
   const halo = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.02, 8, 160),
     new THREE.MeshBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0.55 }));
-  halo.rotation.x = Math.PI / 2.2; scene.add(halo);
+  halo.rotation.x = Math.PI / 2.2; halo.scale.setScalar(0.55); rig.add(halo);
   const halo2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.012, 8, 160),
     new THREE.MeshBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: 0.45 }));
-  halo2.rotation.x = Math.PI / 1.8; scene.add(halo2);
+  halo2.rotation.x = Math.PI / 1.8; halo2.scale.setScalar(0.55); rig.add(halo2);
 
   // ---------- Particules ----------
   const N = 380, pos = new Float32Array(N * 3), speed = new Float32Array(N);
@@ -118,7 +118,7 @@ export async function mountHero3D(canvas, { onReady } = {}) {
     boost *= 0.97;
     rotY += velY; rotX = Math.max(-0.8, Math.min(0.8, rotX + velX)); rotX += (0.25 - rotX) * 0.01;
     dumbbell.rotation.set(rotX, rotY, Math.sin(t * 0.7) * 0.12);
-    dumbbell.position.y = Math.sin(t * 1.3) * 0.12;
+    dumbbell.position.y = Math.sin(t * 1.3) * 0.1;
     halo.rotation.z += 0.004; halo2.rotation.z -= 0.003;
     gold.position.x = Math.cos(t * 0.6) * 4; gold.position.z = Math.sin(t * 0.6) * 4;
     const a = pg.attributes.position.array;
