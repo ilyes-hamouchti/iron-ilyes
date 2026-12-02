@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#07070a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Iron Ilyes" />
+<meta name="description" content="Coach de prise de masse perso — Fitness Park Livry-Gargan" />
+<title>Iron Ilyes — Coach prise de masse</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div id="notif-stack" aria-live="polite"></div>
+
+  <main id="app">
+    <!-- ================= ACCUEIL ================= -->
+    <section class="view active" id="view-home" data-view="home">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="home-date"></p>
+          <h1 class="hello">Salut <span id="home-name">champion</span> <span class="wave">👋</span></h1>
+        </div>
+        <button class="icon-btn" id="btn-settings" aria-label="Réglages">
+          <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </header>
+
+      <div class="hero3d">
+        <canvas id="hero-canvas"></canvas>
+        <div class="hero-fallback" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="hero-avatar" id="home-avatar" title="Touche-moi 💪"></div>
+        <div class="bubble" id="avatar-bubble">Prêt à soulever ?</div>
+        <div class="level-chip glass">
+          <span class="lvl">NIV <b id="lvl">1</b></span>
+          <div class="xpbar"><i id="xpfill"></i></div>
+          <span class="xp" id="xptxt">0 XP</span>
+        </div>
+      </div>
+
+      <article class="card today-card tilt" id="today-card"></article>
+
+      <div class="grid-2">
+        <div class="card ring-card" id="ring-kcal"></div>
+        <div class="card ring-card" id="ring-steps"></div>
+      </div>
+
+      <div class="card trackers">
+        <div class="tracker" id="trk-water">
+          <div class="trk-head"><span>💧 Eau</span><b><span class="v">0</span> / <span class="g">0</span> ml</b></div>
+          <div class="bar"><i></i></div>
+          <div class="trk-btns"><button data-add="250">+250</button><button data-add="500">+500</button><button data-add="-250" class="ghost">−</button></div>
+        </div>
+        <div class="tracker" id="trk-prot">
+          <div class="trk-head"><span>🍗 Protéines</span><b><span class="v">0</span> / <span class="g">0</span> g</b></div>
+          <div class="bar"><i></i></div>
+          <div class="trk-btns"><button data-add="25">+25</button><button data-add="40">+40</button><button data-add="-25" class="ghost">−</button></div>
+        </div>
+      </div>
+
+      <article class="card tip-card" id="tip-card"></article>
+
+      <div class="card streak-card" id="streak-card"></div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- ================= PROGRAMME ================= -->
+    <section class="view" id="view-plan" data-view="plan">
+      <header class="page-head">
+        <p class="eyebrow">Ton plan prise de masse</p>
+        <h2 class="title">PROGRAMME</h2>
+      </header>
+      <div class="segmented" id="plan-seg">
+        <button class="on" data-seg="week">Semaine</button>
+        <button data-seg="nutri">Nutrition</button>
+        <button data-seg="tips">Tips</button>
+        <i class="seg-pill"></i>
+      </div>
+      <div id="plan-week" class="seg-pane on"></div>
+      <div id="plan-nutri" class="seg-pane"></div>
+      <div id="plan-tips" class="seg-pane"></div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- ================= SÉANCE ================= -->
+    <section class="view" id="view-workout" data-view="workout">
+      <div id="workout-root"></div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- ================= MACHINES ================= -->
+    <section class="view" id="view-gym" data-view="gym">
+      <header class="page-head">
+        <p class="eyebrow">Ta salle</p>
+        <h2 class="title">MACHINES</h2>
+      </header>
+      <div id="gym-root"></div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- ================= SUIVI ================= -->
+    <section class="view" id="view-stats" data-view="stats">
+      <header class="page-head">
+        <p class="eyebrow">Pas · Poids · Records</p>
+        <h2 class="title">SUIVI</h2>
+      </header>
+      <div id="stats-root"></div>
+      <div class="spacer"></div>
+    </section>
+  </main>
+
+  <!-- ================= TAB BAR ================= -->
+  <nav class="tabbar glass" id="tabbar">
+    <i class="tab-blob"></i>
+    <button data-tab="home" class="on" aria-label="Accueil"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    <button data-tab="plan" aria-label="Programme"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Plan</span></button>
+    <button data-tab="workout" class="tab-main" aria-label="Séance"><span class="main-orb"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></span><span>Séance</span></button>
+    <button data-tab="gym" aria-label="Machines"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg><span>Salle</span></button>
+    <button data-tab="stats" aria-label="Suivi"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Suivi</span></button>
+  </nav>
+
+  <!-- ================= SHEET (bottom) ================= -->
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <div class="sheet" id="sheet"><div class="sheet-grip"></div><div id="sheet-body"></div></div>
+
+  <!-- ================= REST TIMER ================= -->
+  <div class="rest-overlay" id="rest">
+    <div class="rest-inner">
+      <p class="eyebrow">Repos</p>
+      <svg class="rest-ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" class="track"/><circle cx="100" cy="100" r="88" class="prog" id="rest-prog"/></svg>
+      <div class="rest-time" id="rest-time">2:00</div>
+      <p class="rest-next" id="rest-next"></p>
+      <div class="rest-btns"><button id="rest-minus">−15 s</button><button id="rest-skip" class="primary">Passer</button><button id="rest-plus">+30 s</button></div>
+    </div>
+  </div>
+
+  <!-- ================= ONBOARDING ================= -->
+  <div id="onboarding" class="onb hidden"></div>
+
+  <!-- ================= INSTALL HINT ================= -->
+  <div class="install-hint glass hidden" id="install-hint">
+    <div><b>Installe l'app sur ton iPhone</b><br/>Touche <span class="share-ico">⬆︎</span> Partager puis <b>« Sur l'écran d'accueil »</b></div>
+    <button id="install-close" aria-label="Fermer">✕</button>
+    <i class="install-arrow"></i>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

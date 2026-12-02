@@ -1,0 +1,17 @@
+{
+  "name": "Iron Ilyes — Coach prise de masse",
+  "short_name": "Iron Ilyes",
+  "description": "Programme prise de masse, suivi des séances, pas et poids — Fitness Park Livry-Gargan",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070a",
+  "theme_color": "#07070a",
+  "lang": "fr",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
