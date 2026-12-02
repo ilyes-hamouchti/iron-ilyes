@@ -386,6 +386,12 @@ function openSheet(html, onMount) {
   $("#sheet").classList.add("on"); $("#sheet-backdrop").classList.add("on");
   onMount && onMount($("#sheet-body"));
 }
+function askConfirm(title, text, yesLabel, onYes) {
+  openSheet(`<h3>${title}</h3><p class="explain">${text}</p><div class="grid-2" style="margin-top:16px"><button class="btn ghost" id="c-no">Annuler</button><button class="btn primary" id="c-yes">${yesLabel}</button></div>`, (b) => {
+    $("#c-no", b).onclick = closeSheet;
+    $("#c-yes", b).onclick = () => { closeSheet(); onYes(); };
+  });
+}
 function closeSheet() { $("#sheet").classList.remove("on"); $("#sheet-backdrop").classList.remove("on"); }
 $("#sheet-backdrop").addEventListener("click", closeSheet);
 (() => { // swipe-down pour fermer
@@ -669,9 +675,10 @@ function renderTips() {
 //  SÉANCE
 // ============================================================
 let wkAvatar, clockTimer;
-function startWorkout(dayIdx) {
+function startWorkout(dayIdx, force) {
   const prog = program(), d = prog.days[dayIdx];
-  if (S.active && S.active.key !== d.key && !confirm("Une séance est déjà en cours. La remplacer ?")) return go("workout");
+  if (S.active && S.active.key !== d.key && !force)
+    return askConfirm("Séance en cours", `Tu as déjà commencé <b>${esc(S.active.name)}</b>. La remplacer par <b>${esc(d.name)}</b> ?`, "Remplacer", () => { S.active = null; startWorkout(dayIdx, true); });
   if (!S.active || S.active.key !== d.key) {
     S.active = {
       key: d.key, name: d.name, idx: dayIdx, start: Date.now(), cur: 0,
@@ -732,7 +739,7 @@ function renderWorkout() {
   $("#wk-menu").onclick = () => openSheet(`<h3>Options de séance</h3>
     <button class="alt-item" id="o-cancel"><div class="nm">🗑️ Abandonner la séance<small>Rien ne sera enregistré</small></div></button>
     <button class="alt-item" id="o-list"><div class="nm">📋 Aller à un exercice<small>${A.list.map((x) => EX[x.ex].name).join(", ")}</small></div></button>`, (b) => {
-    $("#o-cancel", b).onclick = () => { if (confirm("Abandonner la séance ?")) { S.active = null; save(); closeSheet(); go("workout"); } };
+    $("#o-cancel", b).onclick = () => askConfirm("Abandonner ?", "Rien ne sera enregistré pour cette séance.", "Abandonner", () => { S.active = null; save(); go("workout"); });
     $("#o-list", b).onclick = () => openSheet(`<h3>Exercices</h3>${A.list.map((x, i) => `<button class="alt-item" data-i="${i}"><div class="nm">${i + 1}. ${esc(EX[x.ex].name)}<small>${x.done.filter((s) => s.ok).length}/${x.done.length} séries</small></div>${x.done.every((s) => s.ok) ? "✅" : "›"}</button>`).join("")}`,
       (bb) => $$("[data-i]", bb).forEach((el) => (el.onclick = () => { A.cur = +el.dataset.i; save(); closeSheet(); renderWorkout(); })));
   });
@@ -807,7 +814,7 @@ function openSwap(ex, it) {
 function finishWorkout() {
   const A = S.active;
   const sets = A.list.flatMap((it) => it.done.filter((s) => s.ok).map((s) => ({ ex: it.ex, w: +s.w || 0, r: +s.r || 0, pr: !!s.pr })));
-  if (!sets.length) { if (confirm("Aucune série validée. Abandonner la séance ?")) { S.active = null; save(); go("workout"); } return; }
+  if (!sets.length) return askConfirm("Aucune série validée", "Valide au moins une série avec ✓, ou abandonne la séance.", "Abandonner", () => { S.active = null; save(); go("workout"); });
   const volume = Math.round(sets.reduce((a, s) => a + s.w * s.r, 0));
   const duration = Math.max(1, Math.round((Date.now() - A.start) / 60000));
   const prs = sets.filter((s) => s.pr).map((s) => s.ex);
@@ -1079,7 +1086,7 @@ function openSettings() {
       save(); closeSheet(); go(curTab);
       notify("✅", "Réglages enregistrés", changedSplit ? `Nouveau programme : ${program().name}` : `Objectif : ${fmt(nutrition().kcal)} kcal / jour`);
     };
-    $("#s-reset", b).onclick = () => { if (confirm("Effacer toutes tes données (séances, poids, réglages) ?")) { localStorage.removeItem(KEY); location.reload(); } };
+    $("#s-reset", b).onclick = () => askConfirm("Tout effacer ?", "Séances, poids, records et réglages seront supprimés de ce téléphone.", "Effacer", () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); });
   });
 }
 function icsDate(d) { return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`; }
@@ -1191,11 +1198,12 @@ function onboarding() {
 function showInstallHint() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (standalone || !ios || S.settings.hideInstall) return;
+  if (standalone || !ios || S.settings.hideInstall || inFrame) return;
   $("#install-hint").classList.remove("hidden");
   $("#install-close").onclick = () => { $("#install-hint").classList.add("hidden"); S.settings.hideInstall = true; save(); };
 }
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+const inFrame = (() => { try { return window.top !== window; } catch { return true; } })();
+try { if (!inFrame && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {}
 
 // ============================================================
 //  BOOT
